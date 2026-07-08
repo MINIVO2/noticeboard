@@ -1,12 +1,6 @@
 import { NoticeCategory, NoticePriority } from "@prisma/client";
-import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/router";
-import {
-  useEffect,
-  useState,
-  type ChangeEvent,
-  type FormEvent
-} from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import {
   categoryOptions,
@@ -41,23 +35,6 @@ export default function NoticeForm({
   });
   const [errors, setErrors] = useState<FormErrors>({ general: "", items: [] });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState(formValues.imageUrl);
-
-  useEffect(() => {
-    if (!selectedImage) {
-      setPreviewUrl(formValues.imageUrl);
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(selectedImage);
-    setPreviewUrl(objectUrl);
-
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [formValues.imageUrl, selectedImage]);
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -70,50 +47,11 @@ export default function NoticeForm({
     }));
   };
 
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
-
-    if (!file) {
-      return;
-    }
-
-    setSelectedImage(file);
-  };
-
   const handleRemoveImage = () => {
-    setSelectedImage(null);
     setFormValues((currentValues) => ({
       ...currentValues,
       imageUrl: ""
     }));
-  };
-
-  const uploadSelectedImage = async () => {
-    if (!selectedImage) {
-      return formValues.imageUrl;
-    }
-
-    setIsUploadingImage(true);
-
-    try {
-      const extension = selectedImage.name.split(".").pop() || "jpg";
-      const safeFileName = formValues.title
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      const pathname = `notices/${safeFileName || "notice"}-${Date.now()}.${extension}`;
-
-      const blob = await upload(pathname, selectedImage, {
-        access: "public",
-        contentType: selectedImage.type,
-        handleUploadUrl: "/api/upload"
-      });
-
-      return blob.url;
-    } finally {
-      setIsUploadingImage(false);
-    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -125,8 +63,6 @@ export default function NoticeForm({
     const method = noticeId ? "PUT" : "POST";
 
     try {
-      const imageUrl = await uploadSelectedImage();
-
       const response = await fetch(endpoint, {
         method,
         headers: {
@@ -134,7 +70,7 @@ export default function NoticeForm({
         },
         body: JSON.stringify({
           ...formValues,
-          imageUrl,
+          imageUrl: formValues.imageUrl,
           category: formValues.category as NoticeCategory,
           priority: formValues.priority as NoticePriority
         })
@@ -164,8 +100,8 @@ export default function NoticeForm({
   };
 
   return (
-    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-soft sm:p-8">
-      <div className="mb-8">
+    <section className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-soft sm:rounded-[28px] sm:p-6 sm:p-8">
+      <div className="mb-6 sm:mb-8">
         <h2 className="text-2xl font-semibold text-slate-900">
           {heading}
         </h2>
@@ -187,8 +123,8 @@ export default function NoticeForm({
         </div>
       ) : null}
 
-      <form className="space-y-6" onSubmit={handleSubmit}>
-        <div className="grid gap-6 md:grid-cols-2">
+      <form className="space-y-5 sm:space-y-6" onSubmit={handleSubmit}>
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
           <label className="block">
             <span className="mb-2 block text-sm font-medium text-slate-700">
               Title
@@ -232,7 +168,7 @@ export default function NoticeForm({
           />
         </label>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
           <label className="block">
             <span className="mb-2 block text-sm font-medium text-slate-700">
               Category
@@ -276,17 +212,19 @@ export default function NoticeForm({
               Image (Optional)
             </span>
             <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={handleImageChange}
-              className="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 file:mr-4 file:rounded-full file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white"
+              type="url"
+              name="imageUrl"
+              value={formValues.imageUrl}
+              onChange={handleChange}
+              placeholder="https://example.com/image.jpg"
+              className="block w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
           </label>
 
-          {previewUrl ? (
+          {formValues.imageUrl ? (
             <div className="rounded-2xl border border-slate-200 p-3">
               <img
-                src={previewUrl}
+                src={formValues.imageUrl}
                 alt="Selected notice"
                 className="h-48 w-full rounded-2xl object-cover"
               />
@@ -301,18 +239,18 @@ export default function NoticeForm({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="submit"
-            disabled={isSubmitting || isUploadingImage}
-            className="rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSubmitting}
+            className="w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            {isSubmitting || isUploadingImage ? "Saving..." : submitLabel}
+            {isSubmitting ? "Saving..." : submitLabel}
           </button>
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="rounded-full border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+            className="w-full rounded-full border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:w-auto"
           >
             Cancel
           </button>
