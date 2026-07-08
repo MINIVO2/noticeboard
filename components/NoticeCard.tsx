@@ -64,7 +64,7 @@ export default function NoticeCard({
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link
             href={`/notices/${notice.id}/edit`}
-            className="w-full rounded-full border border-slate-200 px-4 py-2 text-center text-sm font-medium text-slate-700 transition hover:border-slate-300 sm:w-auto"
+            className="w-full rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 sm:w-auto"
           >
             Edit
           </Link>
@@ -72,7 +72,7 @@ export default function NoticeCard({
             type="button"
             onClick={() => onDelete(notice)}
             disabled={isDeleting}
-            className="w-full rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDeleting ? "Deleting..." : "Delete"}
           </button>
